@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Logger">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Spend Logger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface-2: #1c1c1c;
+    --border: #2a2a2a;
+    --text: #f5f5f5;
+    --text-dim: #888;
+    --text-faint: #555;
+    --accent: #d4ff3a;
+    --accent-dim: #8fa823;
+    --gas: #ff8a3d;
+    --groc: #4dd4ac;
+    --danger: #ff5757;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 24px 20px 20px;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 28px;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 0;
+    line-height: 1;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  /* Category toggle */
+  .category-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 6px;
+    background: var(--surface);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .cat-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    padding: 14px 10px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .cat-btn .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+  }
+
+  .cat-btn[data-active="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .cat-btn[data-cat="gas"][data-active="true"] {
+    color: var(--gas);
+    box-shadow: 0 0 0 1px rgba(255, 138, 61, 0.25), inset 0 0 24px rgba(255, 138, 61, 0.04);
+  }
+
+  .cat-btn[data-cat="groceries"][data-active="true"] {
+    color: var(--groc);
+    box-shadow: 0 0 0 1px rgba(77, 212, 172, 0.25), inset 0 0 24px rgba(77, 212, 172, 0.04);
+  }
+
+  .cat-btn[data-active="true"] .dot {
+    opacity: 1;
+  }
+
+  /* Field labels */
+  .field-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .field-label .hint {
+    color: var(--text-faint);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: none;
+  }
+
+  /* Amount input */
+  .amount-wrap {
+    margin-bottom: 24px;
+  }
+
+  .amount-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 20px 22px 48px;
+    color: var(--text);
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 44px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .amount-input::placeholder {
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  .amount-input:focus {
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 3px rgba(212, 255, 58, 0.08);
+  }
+
+  .amount-wrap {
+    position: relative;
+  }
+
+  .currency-mark {
+    position: absolute;
+    left: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 36px;
+    color: var(--text-faint);
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  /* Date pill */
+  .date-row {
+    margin-bottom: 24px;
+  }
+
+  .date-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    width: 100%;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color 0.18s ease;
+  }
+
+  .date-pill:active {
+    border-color: var(--text-dim);
+  }
+
+  .date-pill .date-val {
+    font-weight: 500;
+  }
+
+  .date-pill .date-meta {
+    color: var(--text-faint);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .date-input-hidden {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 1px;
+    height: 1px;
+  }
+
+  /* Vendor grid */
+  .vendor-section {
+    margin-bottom: 28px;
+  }
+
+  .vendor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .vendor-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 16px 14px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vendor-btn .v-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vendor-btn[data-active="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 1px var(--accent-dim), inset 0 0 24px rgba(212, 255, 58, 0.04);
+  }
+
+  .vendor-btn .check {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .vendor-btn[data-active="true"] .check {
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .vendor-btn.add-new {
+    color: var(--text-faint);
+    border-style: dashed;
+    justify-content: center;
+  }
+
+  .vendor-btn .delete-x {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--danger);
+    color: white;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    border: 2px solid var(--bg);
+  }
+
+  .vendor-btn {
+    position: relative;
+  }
+
+  body[data-edit-mode="true"] .vendor-btn:not(.add-new) .delete-x {
+    display: flex;
+  }
+
+  body[data-edit-mode="true"] .vendor-btn.add-new {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .edit-toggle {
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .edit-toggle:active {
+    color: var(--text);
+  }
+
+  body[data-edit-mode="true"] .edit-toggle {
+    color: var(--accent);
+  }
+
+  /* Submit */
+  .submit-area {
+    margin-top: auto;
+    padding-top: 16px;
+  }
+
+  .preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    word-break: break-all;
+    line-height: 1.4;
+  }
+
+  .preview.ready {
+    color: var(--text);
+    border-color: var(--accent-dim);
+    background: rgba(212, 255, 58, 0.03);
+  }
+
+  .preview .placeholder {
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 20px;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .submit-btn:disabled {
+    background: var(--surface-2);
+    color: var(--text-faint);
+    cursor: not-allowed;
+  }
+
+  .submit-btn:not(:disabled):active {
+    transform: scale(0.98);
+    background: var(--accent-dim);
+  }
+
+  .submit-btn .arrow {
+    transition: transform 0.15s ease;
+  }
+
+  .submit-btn:not(:disabled):active .arrow {
+    transform: translateX(4px);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom) + 24px);
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    background: var(--surface-2);
+    border: 1px solid var(--accent-dim);
+    color: var(--text);
+    padding: 14px 22px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast .check-icon {
+    color: var(--accent);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+  }
+
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .modal h2 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 24px;
+    font-weight: 400;
+    margin: 0 0 16px;
+  }
+
+  .modal-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    outline: none;
+    margin-bottom: 16px;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .modal-input:focus {
+    border-color: var(--accent-dim);
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .modal-btn {
+    padding: 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid var(--border);
+  }
+
+  .modal-btn.cancel {
+    background: transparent;
+    color: var(--text-dim);
+  }
+
+  .modal-btn.confirm {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  /* Footer signature */
+  footer {
+    text-align: center;
+    margin-top: 16px;
+    color: var(--text-faint);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  footer span {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-dim);
+  }
+
+  /* Mini animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  header, .category-toggle, .amount-wrap, .date-row, .vendor-section, .submit-area {
+    animation: fadeUp 0.5s ease backwards;
+  }
+
+  header { animation-delay: 0.05s; }
+  .category-toggle { animation-delay: 0.1s; }
+  .amount-wrap { animation-delay: 0.15s; }
+  .date-row { animation-delay: 0.2s; }
+  .vendor-section { animation-delay: 0.25s; }
+  .submit-area { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="eyebrow">Spend · Logger</div>
+    <h1>Log a <em>charge.</em></h1>
+  </header>
+
+  <div class="category-toggle">
+    <button class="cat-btn" data-cat="gas" data-active="true">
+      <span class="dot"></span>
+      <span>Gas</span>
+    </button>
+    <button class="cat-btn" data-cat="groceries" data-active="false">
+      <span class="dot"></span>
+      <span>Groceries</span>
+    </button>
+  </div>
+
+  <div class="field-label">
+    <span>Amount</span>
+  </div>
+  <div class="amount-wrap">
+    <span class="currency-mark">$</span>
+    <input
+      class="amount-input"
+      id="amount"
+      type="text"
+      inputmode="decimal"
+      placeholder="0.00"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    >
+  </div>
+
+  <div class="field-label">
+    <span>Date</span>
+    <span class="hint">tap to change</span>
+  </div>
+  <div class="date-row">
+    <button class="date-pill" id="datePill">
+      <span class="date-val" id="dateLabel">Today</span>
+      <span class="date-meta" id="dateMeta">—</span>
+    </button>
+    <input type="date" id="dateInput" class="date-input-hidden">
+  </div>
+
+  <div class="vendor-section">
+    <div class="field-label">
+      <span>Vendor</span>
+      <button class="edit-toggle" id="editToggle">Edit</button>
+    </div>
+    <div class="vendor-grid" id="vendorGrid"></div>
+  </div>
+
+  <div class="submit-area">
+    <div class="preview" id="preview">
+      <span class="placeholder">Preview will appear here…</span>
+    </div>
+    <button class="submit-btn" id="submitBtn" disabled>
+      <span>Copy &amp; Open Note</span>
+      <span class="arrow">→</span>
+    </button>
+  </div>
+
+  <footer>
+    <span>v1</span> · stevenxlayton
+  </footer>
+</div>
+
+<div class="toast" id="toast">
+  <span class="check-icon">✓</span>
+  <span id="toastMsg">Copied to clipboard</span>
+</div>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h2>Add a vendor</h2>
+    <input class="modal-input" id="modalInput" type="text" placeholder="e.g. Costco" autocomplete="off">
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="modalCancel">Cancel</button>
+      <button class="modal-btn confirm" id="modalConfirm">Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---- Config ----
+  const NAME = 'Steven';
+  const SHORTCUT_NAME = 'Open Grocery Note'; // user will create this iOS Shortcut
+  const DEFAULT_VENDORS = {
+    gas: ['Shell', 'Chevron', 'Costco', 'Exxon'],
+    groceries: ['Walmart', 'Hello Fresh', 'Publix', 'Target', 'CVS', 'Sams Club']
+  };
+
+  // ---- State ----
+  const state = {
+    category: 'gas',
+    amount: '',
+    date: new Date(),
+    vendor: null,
+    editMode: false,
+    vendors: loadVendors()
+  };
+
+  // ---- Storage ----
+  function loadVendors() {
+    try {
+      const stored = localStorage.getItem('vendors_v1');
+      if (stored) return JSON.parse(stored);
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_VENDORS));
+  }
+
+  function saveVendors() {
+    try {
+      localStorage.setItem('vendors_v1', JSON.stringify(state.vendors));
+    } catch(e) {}
+  }
+
+  // ---- DOM refs ----
+  const $amount = document.getElementById('amount');
+  const $datePill = document.getElementById('datePill');
+  const $dateInput = document.getElementById('dateInput');
+  const $dateLabel = document.getElementById('dateLabel');
+  const $dateMeta = document.getElementById('dateMeta');
+  const $vendorGrid = document.getElementById('vendorGrid');
+  const $preview = document.getElementById('preview');
+  const $submitBtn = document.getElementById('submitBtn');
+  const $editToggle = document.getElementById('editToggle');
+  const $toast = document.getElementById('toast');
+  const $toastMsg = document.getElementById('toastMsg');
+  const $modal = document.getElementById('modal');
+  const $modalInput = document.getElementById('modalInput');
+  const $modalCancel = document.getElementById('modalCancel');
+  const $modalConfirm = document.getElementById('modalConfirm');
+  const $catBtns = document.querySelectorAll('.cat-btn');
+
+  // ---- Date helpers ----
+  function formatDateForLine(d) {
+    // 4/9/26 style
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const yr = String(d.getFullYear()).slice(-2);
+    return `${m}/${day}/${yr}`;
+  }
+
+  function formatDateLabel(d) {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const target = new Date(d);
+    target.setHours(0,0,0,0);
+    const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) return 'Today';
+    if (diffDays === -1) return 'Yesterday';
+    if (diffDays === 1) return 'Tomorrow';
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  function formatDateMeta(d) {
+    return formatDateForLine(d);
+  }
+
+  function toInputDateValue(d) {
+    const yr = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${yr}-${m}-${day}`;
+  }
+
+  // ---- Render ----
+  function renderCategory() {
+    $catBtns.forEach(btn => {
+      btn.dataset.active = (btn.dataset.cat === state.category) ? 'true' : 'false';
+    });
+    renderVendors();
+  }
+
+  function renderDate() {
+    $dateLabel.textContent = formatDateLabel(state.date);
+    $dateMeta.textContent = formatDateMeta(state.date);
+    $dateInput.value = toInputDateValue(state.date);
+  }
+
+  function renderVendors() {
+    $vendorGrid.innerHTML = '';
+    const list = state.vendors[state.category] || [];
+    list.forEach(vendor => {
+      const btn = document.createElement('button');
+      btn.className = 'vendor-btn';
+      btn.dataset.vendor = vendor;
+      btn.dataset.active = (state.vendor === vendor) ? 'true' : 'false';
+      btn.innerHTML = `
+        <span class="v-name">${escapeHtml(vendor)}</span>
+        <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span class="delete-x" data-delete="${escapeHtml(vendor)}">×</span>
+      `;
+      $vendorGrid.appendChild(btn);
+    });
+    // Add new
+    const addBtn = document.createElement('button');
+    addBtn.className = 'vendor-btn add-new';
+    addBtn.id = 'addVendorBtn';
+    addBtn.innerHTML = '+ Add';
+    $vendorGrid.appendChild(addBtn);
+  }
+
+  function renderPreview() {
+    const amt = parseAmount(state.amount);
+    if (amt && state.vendor) {
+      const line = `$${amt} on ${formatDateForLine(state.date)} (${state.vendor} - ${NAME})`;
+      $preview.textContent = line;
+      $preview.classList.add('ready');
+      $submitBtn.disabled = false;
+    } else {
+      const missing = [];
+      if (!amt) missing.push('amount');
+      if (!state.vendor) missing.push('vendor');
+      $preview.innerHTML = `<span class="placeholder">Need ${missing.join(' & ')}…</span>`;
+      $preview.classList.remove('ready');
+      $submitBtn.disabled = true;
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function parseAmount(raw) {
+    if (!raw) return null;
+    const cleaned = String(raw).replace(/[^0-9.]/g, '');
+    if (!cleaned) return null;
+    const n = parseFloat(cleaned);
+    if (isNaN(n) || n <= 0) return null;
+    return n.toFixed(2);
+  }
+
+  // ---- Events ----
+  $catBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.category = btn.dataset.cat;
+      state.vendor = null;
+      renderCategory();
+      renderPreview();
+    });
+  });
+
+  $amount.addEventListener('input', (e) => {
+    // Allow only numbers and one decimal
+    let v = e.target.value.replace(/[^0-9.]/g, '');
+    const parts = v.split('.');
+    if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+    if (parts[1] && parts[1].length > 2) v = parts[0] + '.' + parts[1].slice(0, 2);
+    e.target.value = v;
+    state.amount = v;
+    renderPreview();
+  });
+
+  $datePill.addEventListener('click', () => {
+    $dateInput.showPicker ? $dateInput.showPicker() : $dateInput.click();
+  });
+
+  $dateInput.addEventListener('change', (e) => {
+    if (e.target.value) {
+      const [y, m, d] = e.target.value.split('-').map(Number);
+      state.date = new Date(y, m - 1, d);
+      renderDate();
+      renderPreview();
+    }
+  });
+
+  $vendorGrid.addEventListener('click', (e) => {
+    const deleteX = e.target.closest('[data-delete]');
+    if (deleteX && state.editMode) {
+      e.stopPropagation();
+      const v = deleteX.dataset.delete;
+      state.vendors[state.category] = state.vendors[state.category].filter(x => x !== v);
+      if (state.vendor === v) state.vendor = null;
+      saveVendors();
+      renderVendors();
+      renderPreview();
+      return;
+    }
+    if (state.editMode) return;
+    const addBtn = e.target.closest('#addVendorBtn');
+    if (addBtn) {
+      openModal();
+      return;
+    }
+    const vBtn = e.target.closest('.vendor-btn:not(.add-new)');
+    if (vBtn) {
+      state.vendor = vBtn.dataset.vendor;
+      renderVendors();
+      renderPreview();
+    }
+  });
+
+  $editToggle.addEventListener('click', () => {
+    state.editMode = !state.editMode;
+    document.body.dataset.editMode = state.editMode;
+    $editToggle.textContent = state.editMode ? 'Done' : 'Edit';
+  });
+
+  // ---- Modal ----
+  function openModal() {
+    $modal.classList.add('show');
+    setTimeout(() => $modalInput.focus(), 50);
+  }
+
+  function closeModal() {
+    $modal.classList.remove('show');
+    $modalInput.value = '';
+  }
+
+  $modalCancel.addEventListener('click', closeModal);
+  $modal.addEventListener('click', (e) => { if (e.target === $modal) closeModal(); });
+
+  $modalConfirm.addEventListener('click', () => {
+    const v = $modalInput.value.trim();
+    if (!v) return;
+    if (!state.vendors[state.category].includes(v)) {
+      state.vendors[state.category].push(v);
+      saveVendors();
+    }
+    state.vendor = v;
+    closeModal();
+    renderVendors();
+    renderPreview();
+  });
+
+  $modalInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $modalConfirm.click();
+  });
+
+  // ---- Submit ----
+  $submitBtn.addEventListener('click', async () => {
+    const amt = parseAmount(state.amount);
+    if (!amt || !state.vendor) return;
+    const line = `$${amt} on ${formatDateForLine(state.date)} (${state.vendor} - ${NAME})`;
+
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(line);
+      copied = true;
+    } catch (err) {
+      // Fallback: legacy method
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = line;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        copied = true;
+      } catch (e2) {
+        copied = false;
+      }
+    }
+
+    showToast(copied ? 'Copied · opening note…' : 'Copy failed — long-press preview to copy');
+
+    // Reset inputs (but keep category & date)
+    state.amount = '';
+    state.vendor = null;
+    $amount.value = '';
+    renderVendors();
+    renderPreview();
+
+    // Fire shortcut
+    setTimeout(() => {
+      window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}`;
+    }, 350);
+  });
+
+  function showToast(msg) {
+    $toastMsg.textContent = msg;
+    $toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => $toast.classList.remove('show'), 2200);
+  }
+
+  // ---- Init ----
+  renderCategory();
+  renderDate();
+  renderPreview();
+})();
+</script>
+
+</body>
+</html>
